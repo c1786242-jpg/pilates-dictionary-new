@@ -771,6 +771,82 @@
             </div>
         </div>
     </div>
+    <!-- ==================== 弹窗 2：沉浸式疗愈音景室（根目录 MP3 + 环境白噪音） ==================== -->
+    <div id="modal-music" class="hidden fixed inset-0 z-50 bg-charcoal/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-oatmeal w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clay p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-sage/20 text-sageDark flex items-center justify-center">
+                        <i data-lucide="headphones" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-serif-title font-bold text-base text-charcoal">沉浸式疗愈音景室</h3>
+                        <p class="text-[11px] text-muted" id="music-modal-subtitle">Morning_Breathes.mp3 · 轻音乐与环境白噪音</p>
+                    </div>
+                </div>
+                <button onclick="toggleMusicModal()" class="p-2 rounded-full hover:bg-sand text-muted">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- 音轨选择列表 -->
+            <div class="grid grid-cols-1 gap-2.5">
+                <button onclick="selectTrack(0)" id="track-btn-0" class="track-btn flex items-center justify-between p-3.5 rounded-2xl bg-white border-2 border-sage text-left transition">
+                    <div>
+                        <div class="text-xs sm:text-sm font-bold text-charcoal">林间清晨 · Morning_Breathes</div>
+                        <div class="text-[11px] text-muted mt-0.5">Morning_Breathes.mp3 · 晨间唤醒轻音乐与环境白噪音</div>
+                    </div>
+                    <span class="text-xs font-medium text-sageDark shrink-0 ml-2">晨间唤醒</span>
+                </button>
+
+                <button onclick="selectTrack(1)" id="track-btn-1" class="track-btn flex items-center justify-between p-3.5 rounded-2xl bg-white border border-clay/70 text-left transition">
+                    <div>
+                        <div class="text-xs sm:text-sm font-bold text-charcoal">雨夜静谧 · Canopy</div>
+                        <div class="text-[11px] text-muted mt-0.5">Canopy.mp3 · 静心内观轻音乐与环境白噪音</div>
+                    </div>
+                    <span class="text-xs text-muted shrink-0 ml-2">静心内观</span>
+                </button>
+
+                <button onclick="selectTrack(2)" id="track-btn-2" class="track-btn flex items-center justify-between p-3.5 rounded-2xl bg-white border border-clay/70 text-left transition">
+                    <div>
+                        <div class="text-xs sm:text-sm font-bold text-charcoal">圣诞前夜 · Christmas</div>
+                        <div class="text-[11px] text-muted mt-0.5">Christmas.mp3 · 温暖节日氛围与环境白噪音</div>
+                    </div>
+                    <span class="text-xs text-muted shrink-0 ml-2">温暖幸福</span>
+                </button>
+
+                <button onclick="selectTrack(3)" id="track-btn-3" class="track-btn flex items-center justify-between p-3.5 rounded-2xl bg-white border border-clay/70 text-left transition">
+                    <div>
+                        <div class="text-xs sm:text-sm font-bold text-charcoal">海风舒展 · summer</div>
+                        <div class="text-[11px] text-muted mt-0.5">summer.mp3 · 清爽开阔旋律与环境白噪音</div>
+                    </div>
+                    <span class="text-xs text-muted shrink-0 ml-2">清爽开阔</span>
+                </button>
+            </div>
+
+            <!-- 独立混音滑块（轻音乐音量 & 白噪音音量） -->
+            <div class="p-3.5 rounded-2xl bg-white/85 border border-clay/60 space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-muted w-20 shrink-0">轻音乐音量</span>
+                    <input type="range" id="bgm-volume" min="0" max="1" step="0.02" value="0.55" oninput="updateMixLevels()"
+                        class="w-full accent-sage cursor-pointer">
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-muted w-20 shrink-0">白噪音氛围</span>
+                    <input type="range" id="noise-volume" min="0" max="1" step="0.02" value="0.45" oninput="updateMixLevels()"
+                        class="w-full accent-terracotta cursor-pointer">
+                </div>
+            </div>
+
+            <!-- 播放控制按钮 -->
+            <div>
+                <button id="desktop-play-btn" onclick="togglePlayMusic()" class="w-full py-3 rounded-2xl bg-charcoal text-oatmeal text-sm font-medium flex items-center justify-center gap-2 hover:bg-charcoal/90 transition">
+                    <i id="modal-play-icon" data-lucide="play" class="w-4 h-4"></i>
+                    <span id="modal-play-text">开启无缝疗愈音景</span>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- ==================== 弹窗 3：收录新普拉提动作 ==================== -->
     <div id="modal-add-move" class="hidden fixed inset-0 z-50 bg-charcoal/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
