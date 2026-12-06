@@ -327,7 +327,7 @@
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="category-tabs">
                 <button onclick="setCategoryFilter('全部')" data-cat="全部" class="cat-pill px-4 py-2 rounded-full text-xs font-medium bg-charcoal text-oatmeal shrink-0 transition">全部系列</button>
                 <button onclick="setCategoryFilter('肩颈系列')" data-cat="肩颈系列" class="cat-pill px-4 py-2 rounded-full text-xs font-medium bg-white text-muted border border-clay/70 shrink-0 transition">肩颈系列</button>
-                <button onclick="setCategoryFilter('臀髋系列')" data-cat="臀髋系列" class="cat-pill px-4 py-2 rounded-full text-xs font-medium bg-white text-muted border border-clay/70 shrink-0 transition">臀髋系列</button>
+                <button onclick="setCategoryFilter('背部脊椎系列')" data-cat="背部脊椎系列" class="cat-pill px-4 py-2 rounded-full text-xs font-medium bg-white text-muted border border-clay/70 shrink-0 transition">背部脊椎系列</button>
                 <button onclick="setCategoryFilter('下肢系列')" data-cat="下肢系列" class="cat-pill px-4 py-2 rounded-full text-xs font-medium bg-white text-muted border border-clay/70 shrink-0 transition">下肢系列</button>
                 <button onclick="setCategoryFilter('全身核心系列')" data-cat="全身核心系列" class="cat-pill px-4 py-2 rounded-full text-xs font-medium bg-white text-muted border border-clay/70 shrink-0 transition">全身核心系列</button>
             </div>
@@ -868,7 +868,7 @@
                         <label class="block text-xs font-medium text-charcoal mb-1">所属系列 *</label>
                         <select id="new-move-category" class="w-full p-2.5 rounded-xl bg-white border border-clay">
                             <option value="肩颈系列">肩颈系列</option>
-                            <option value="臀髋系列">臀髋系列</option>
+                            <option value="背部脊椎系列">背部脊椎系列</option>
                             <option value="下肢系列">下肢系列</option>
                             <option value="全身核心系列">全身核心系列</option>
                         </select>
@@ -1310,11 +1310,6 @@
                 expandTerms: ['斜方肌', '肩胛', '胸椎', '前锯肌', '菱形肌', '胸大肌', '肩颈系列']
             },
             {
-                label: '臀部与髋关节',
-                keywords: ['屁股', '臀', '臀部', '假胯宽', '妈妈臀', '胯', '髋', '骨盆', '梨状肌', '翘臀', '臀线'],
-                expandTerms: ['臀大肌', '臀中肌', '臀小肌', '髋', '骨盆', '梨状肌', '臀髋系列']
-            },
-            {
                 label: '大腿、小腿与下肢线条',
                 keywords: ['腿', '大腿', '小腿', '内侧', '大腿内侧', '拜拜肉', '粗腿', '瘦腿', '脚踝', '足底', '腿型', '拉伸', '柔韧'],
                 expandTerms: ['内收肌', '股四头肌', '腘绳肌', '腓肠肌', '比目鱼肌', '下肢系列']
@@ -1413,7 +1408,7 @@
             // 图片尚未上传或加载失败时，继续使用原有 SVG 示意图。
             const palettes = {
                 '肩颈系列': { bg: '#EAEFE9', accent: '#687A68', sub: '#8C9E8C' },
-                '臀髋系列': { bg: '#F5EBE6', accent: '#C88D74', sub: '#DDA994' },
+                '背部脊椎系列': { bg: '#F5EBE6', accent: '#C88D74', sub: '#DDA994' },
                 '下肢系列': { bg: '#EFECE6', accent: '#8C7A5B', sub: '#B5A384' },
                 '全身核心系列': { bg: '#E8ECEF', accent: '#5B7285', sub: '#869DB0' }
             };
