@@ -430,6 +430,9 @@
                 <button onclick="askAiAboutCurrentMove()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sage/15 text-sageDark text-xs font-medium hover:bg-sage/25 transition">
                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 请教 AI 发力细节
                 </button>
+                <button onclick="analyzeCurrentMovePhotoWithAi()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-terracotta/15 text-terracotta text-xs font-medium hover:bg-terracotta/25 transition">
+                    <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i> AI 分析实拍
+                </button>
             </div>
 
             <div class="bg-white rounded-3xl border border-clay/60 overflow-hidden shadow-2xs">
@@ -1846,6 +1849,98 @@
             if (!move) return;
             openAiModal();
             sendQuickAiPrompt(`我正在练习「${move.title}」（${move.category}），请用温柔易懂的语言帮我拆解它的发力细节、呼吸配合以及最容易出现的代偿问题。`);
+        }
+        async function analyzeCurrentMovePhotoWithAi() {
+            const move = allMoves.find(m => m.id === currentDetailMoveId);
+            if (!move) return;
+
+            if (!move.customPhoto) {
+                showToast('请先拍摄或上传一张你的练习实拍照片');
+                return;
+            }
+
+            const cfg = getAiConfig();
+            if (!cfg.apiKey) {
+                openAiModal();
+                showToast('请先在「接入 API」中配置支持识图的模型与 Key');
+                return;
+            }
+
+            openAiModal();
+            appendChatBubble('user', `请结合「${move.title}」的动作要点，帮我分析一下我上传的练习实拍图。`);
+            const loadingBubble = appendChatBubble('ai', '<span class="text-muted flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-sage animate-ping"></span>正在结合体式要点观察你的实拍画面...</span>');
+
+            const promptText = `你是一位温柔、专业、富有解剖学洞察力的普拉提导师。请结合以下体式信息，观察用户上传的练习实拍图片，给出温和、具体、不制造身材焦虑的动作觉察分析：
+- 体式名称：${move.title}（${move.category}）
+- 唤醒与强化部位：${move.strengthen || ''}
+- 舒展与放松部位：${move.relax || ''}
+- 核心觉察与防代偿要点：${move.cues || ''}
+
+请按以下结构简明回复：
+1. **画面觉察亮点**（观察到做得不错或可顺势延展的地方；若画面角度受限看不清某处，请坦诚说明）
+2. **常见代偿与微调建议**（结合该体式易出现的代偿给出1-2条温柔调整）
+3. **下一步练习小提示**（配合呼吸的落地建议）`;
+
+            try {
+                let replyText = '';
+                if (cfg.provider === 'gemini') {
+                    const match = move.customPhoto.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+                    if (!match) throw new Error('实拍图片格式无法解析');
+                    const model = cfg.model || 'gemini-2.5-flash';
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [
+                                    { text: promptText },
+                                    { inlineData: { mimeType: match[1], data: match[2] } }
+                                ]
+                            }]
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error?.message || `Gemini 识图请求失败 (${res.status})`);
+                    replyText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                } else {
+                    let rawUrl = (cfg.baseUrl || 'https://api.deepseek.com/v1').trim().replace(/\/+$/, '');
+                    if (rawUrl.endsWith('/chat/completions')) {
+                        rawUrl = rawUrl.slice(0, -'/chat/completions'.length);
+                    }
+                    const res = await fetch(`${rawUrl}/chat/completions`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${cfg.apiKey.trim()}`
+                        },
+                        body: JSON.stringify({
+                            model: (cfg.model || '').trim(),
+                            messages: [{
+                                role: 'user',
+                                content: [
+                                    { type: 'text', text: promptText },
+                                    { type: 'image_url', image_url: { url: move.customPhoto } }
+                                ]
+                            }]
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error?.message || `多模态接口请求失败 (${res.status})`);
+                    replyText = data.choices?.[0]?.message?.content || '';
+                }
+
+                loadingBubble.querySelector('div').innerHTML = (replyText || '未能生成分析结果')
+                    .replace(/</g, '&lt;')
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\n/g, '<br>');
+            } catch (err) {
+                const errMsg = (err?.message || '识图调用异常').replace(/</g, '&lt;');
+                loadingBubble.querySelector('div').innerHTML = `
+                    <div class="text-terracotta text-xs">实拍分析暂未完成：${errMsg}</div>
+                    <div class="text-xs text-muted mt-1">请确认当前所选模型支持图像输入（例如 Gemini 多模态模型或支持视觉的兼容模型）。</div>
+                `;
+            }
         }
 
         function sendQuickAiPrompt(text) {
