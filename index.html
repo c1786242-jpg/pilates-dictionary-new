@@ -53,19 +53,22 @@
             position: relative;
         }
 
-        /* 固定背景层：手机端自动保留左上树影与右下枝叶，电脑端完整铺满 */
+                /* 固定背景层：手机端上下角留影 + 中间柔光渐变无缝融合，电脑端完整铺满 */
         body::before {
             content: '';
             position: fixed;
             inset: 0;
             z-index: -1;
             pointer-events: none;
-            background-color: #FAF7F2;
-            background-image: var(--page-bg-url), var(--page-bg-url);
-            background-repeat: no-repeat, no-repeat;
-            background-position: left top, right bottom;
-            background-size: 165% auto, 165% auto;
-            opacity: 0.92;
+            background-color: #F6F1E6;
+            background-image:
+                linear-gradient(to bottom, transparent 20%, #F6F1E6 43%, #F6F1E6 57%, transparent 80%),
+                var(--page-bg-url),
+                var(--page-bg-url);
+            background-repeat: no-repeat, no-repeat, no-repeat;
+            background-position: center center, left top, right bottom;
+            background-size: 100% 100%, 185% auto, 185% auto;
+            opacity: 0.95;
         }
 
         @media (min-width: 768px) {
@@ -467,25 +470,38 @@
 
             <div class="bg-white rounded-3xl border border-clay/60 overflow-hidden shadow-2xs">
                 <div class="grid grid-cols-1 lg:grid-cols-12">
-                    <!-- 左侧图片与实拍上传区域 -->
-                    <div class="lg:col-span-5 bg-sand/50 p-5 sm:p-6 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-clay/60 space-y-4">
-                        <div class="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-white border border-clay/60 shadow-2xs">
-                            <img id="detail-image" src="" alt="体式示范" class="w-full h-full object-cover">
+                    <!-- 左侧参考图与实拍双块区域 -->
+                    <div class="lg:col-span-5 bg-sand/50 p-5 sm:p-6 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-clay/60 space-y-5">
+                        <!-- 上方：体式参考图（始终保留，不被实拍覆盖） -->
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold text-charcoal">体式参考图</span>
+                                <span class="text-[10px] text-muted">标准体态参照</span>
+                            </div>
+                            <div class="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-white border border-clay/60 shadow-2xs">
+                                < img id="detail-image" src="" alt="体式示范" class="w-full h-full object-cover">
+                            </div>
                         </div>
 
-                        <div class="space-y-3">
+                        <!-- 下方：我的练习实拍（独立卡片，不替代参考图） -->
+                            <div class="pt-4 border-t border-clay/60 space-y-3">
                             <div class="flex items-center justify-between gap-2">
-                                <span id="detail-photo-status" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white border border-clay text-muted">柔光示意图</span>
-                                <button id="btn-reset-photo" onclick="resetCurrentMovePhoto()" class="hidden text-[11px] text-terracotta hover:underline">恢复默认图示</button>
+                                <span id="detail-photo-status" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white border border-clay text-muted">我的练习实拍 · 尚未上传</span>
+                                <button id="btn-reset-photo" onclick="resetCurrentMovePhoto()" class="hidden text-[11px] text-terracotta hover:underline">清除实拍</button>
+                            </div>
+
+                            <!-- 实拍预览框 -->
+                            <div id="detail-custom-photo-box" class="hidden relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-white border border-sage/40 shadow-2xs">
+                                < img id="detail-custom-image" src="" alt="我的练习实拍" class="w-full h-full object-cover">
                             </div>
 
                             <!-- 拍照与上传按钮 -->
                             <label class="w-full cursor-pointer flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-charcoal text-oatmeal text-xs sm:text-sm font-medium hover:bg-charcoal/90 transition shadow-2xs">
                                 <i data-lucide="camera" class="w-4 h-4"></i>
-                                <span>拍摄或上传我的练习实拍</span>
+                                <span id="detail-upload-btn-text">拍摄或上传我的练习实拍</span>
                                 <input type="file" accept="image/*" class="hidden" onchange="handleDetailPhotoUpload(event)">
                             </label>
-                            <p class="text-[11px] text-muted text-center">照片仅安心留存在你的设备本地，随时打开都能重温</p>
+                            <p class="text-[11px] text-muted text-center">实拍图单独保存在下方并与参考图对照，仅留存在设备本地</p >
                         </div>
                     </div>
 
@@ -1655,20 +1671,29 @@
             document.getElementById('detail-notes').value = move.notes || '';
 
             const imgEl = document.getElementById('detail-image');
+            const customBoxEl = document.getElementById('detail-custom-photo-box');
+            const customImgEl = document.getElementById('detail-custom-image');
+            const uploadBtnTextEl = document.getElementById('detail-upload-btn-text');
             const statusEl = document.getElementById('detail-photo-status');
             const resetBtn = document.getElementById('btn-reset-photo');
 
+            // 上方参考图始终保持为默认参考图或内置示意图
+            imgEl.src = getMoveDefaultPhoto(move);
+            imgEl.onerror = function() { this.onerror = null; this.src = getDefaultIllustration(move); };
+
             if (move.customPhoto) {
-                imgEl.onerror = null;
-                imgEl.src = move.customPhoto;
-                statusEl.textContent = '✨ 我的练习实拍（已安心留存）';
+                customImgEl.src = move.customPhoto;
+                customBoxEl.classList.remove('hidden');
+                statusEl.textContent = '✨ 我的练习实拍（已留存）';
                 statusEl.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-sage/20 text-sageDark';
+                if (uploadBtnTextEl) uploadBtnTextEl.textContent = '更换我的练习实拍';
                 resetBtn.classList.remove('hidden');
             } else {
-                imgEl.src = getMoveDefaultPhoto(move);
-                imgEl.onerror = function() { this.onerror = null; this.src = getDefaultIllustration(move); };
-                statusEl.textContent = '柔光示意图（支持上传你的练习实拍）';
+                customImgEl.src = '';
+                customBoxEl.classList.add('hidden');
+                statusEl.textContent = '我的练习实拍 · 尚未上传';
                 statusEl.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white border border-clay text-muted';
+                if (uploadBtnTextEl) uploadBtnTextEl.textContent = '拍摄或上传我的练习实拍';
                 resetBtn.classList.add('hidden');
             }
 
@@ -1737,7 +1762,7 @@
                 allMoves[moveIndex].customPhoto = null;
                 await saveMoveToDB(allMoves[moveIndex]);
                 openMoveDetail(currentDetailMoveId);
-                showToast('已恢复默认柔光示意图');
+                showToast('已清除练习实拍，参考图仍保留');
             }
         }
 
