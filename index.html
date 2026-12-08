@@ -39,13 +39,43 @@
     </script>
 
     <style>
+        :root {
+            /* 👇 背景图接口：把图片命名为 bg.png 传到 GitHub 根目录即可，换图只改这里 */
+            --page-bg-url: url('./bg.png');
+        }
+
         body {
             background-color: #FAF7F2;
             color: #2F2D2B;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
             -webkit-tap-highlight-color: transparent;
             padding-bottom: env(safe-area-inset-bottom);
+            position: relative;
         }
+
+        /* 固定背景层：手机端自动保留左上树影与右下枝叶，电脑端完整铺满 */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background-color: #FAF7F2;
+            background-image: var(--page-bg-url), var(--page-bg-url);
+            background-repeat: no-repeat, no-repeat;
+            background-position: left top, right bottom;
+            background-size: 165% auto, 165% auto;
+            opacity: 0.92;
+        }
+
+        @media (min-width: 768px) {
+            body::before {
+                background-image: var(--page-bg-url);
+                background-position: center center;
+                background-size: cover;
+            }
+        }
+
         .font-serif-title {
             font-family: 'Noto Serif SC', serif;
         }
@@ -1879,7 +1909,10 @@
 请按以下结构简明回复：
 1. **画面觉察亮点**（观察到做得不错或可顺势延展的地方；若画面角度受限看不清某处，请坦诚说明）
 2. **常见代偿与微调建议**（结合该体式易出现的代偿给出1-2条温柔调整）
-3. **下一步练习小提示**（配合呼吸的落地建议）`;
+3. **下一步练习小提示**（配合呼吸的落地建议）
+
+最后，请务必在回复的最后一行单独输出一句用于存入练习随笔的超精简总结（不超过28个字，不要换行），格式严格如下：
+【手记摘要】一句话核心调整提示`;
 
             try {
                 let replyText = '';
@@ -1915,7 +1948,7 @@
                             'Authorization': `Bearer ${cfg.apiKey.trim()}`
                         },
                         body: JSON.stringify({
-                            model: (cfg.model || '').trim(),
+                            model: (cfg.model || 'deepseek-flash').trim(),
                             messages: [{
                                 role: 'user',
                                 content: [
@@ -1930,15 +1963,40 @@
                     replyText = data.choices?.[0]?.message?.content || '';
                 }
 
-                loadingBubble.querySelector('div').innerHTML = (replyText || '未能生成分析结果')
+                // 提取简短摘要并自动写入当前动作的练习随笔
+                let cleanDisplay = replyText || '未能生成分析结果';
+                let savedNoteBadge = '';
+                const summaryMatch = cleanDisplay.match(/【手记摘要】[:：]?\s*(.+)/);
+                if (summaryMatch && summaryMatch[1]) {
+                    const shortSummary = summaryMatch[1].trim();
+                    cleanDisplay = cleanDisplay.replace(/【手记摘要】[:：]?\s*.+/, '').trim();
+
+                    const now = new Date();
+                    const dateTag = `${now.getMonth() + 1}/${now.getDate()}`;
+                    const newEntry = `[${dateTag} AI实拍] ${shortSummary}`;
+
+                    const moveIndex = allMoves.findIndex(m => m.id === move.id);
+                    if (moveIndex > -1) {
+                        const prevNotes = (allMoves[moveIndex].notes || '').trim();
+                        allMoves[moveIndex].notes = prevNotes ? `${prevNotes}\n${newEntry}` : newEntry;
+                        await saveMoveToDB(allMoves[moveIndex]);
+                        const notesEl = document.getElementById('detail-notes');
+                        if (notesEl && currentDetailMoveId === move.id) {
+                            notesEl.value = allMoves[moveIndex].notes;
+                        }
+                        savedNoteBadge = `<div class="mt-2 pt-2 border-t border-clay/50 text-[11px] text-sageDark flex items-center gap-1">✓ 已自动提炼摘要记入「我的练习随笔」：${shortSummary.replace(/</g, '&lt;')}</div>`;
+                    }
+                }
+
+                loadingBubble.querySelector('div').innerHTML = cleanDisplay
                     .replace(/</g, '&lt;')
                     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                    .replace(/\n/g, '<br>');
+                    .replace(/\n/g, '<br>') + savedNoteBadge;
             } catch (err) {
                 const errMsg = (err?.message || '识图调用异常').replace(/</g, '&lt;');
                 loadingBubble.querySelector('div').innerHTML = `
                     <div class="text-terracotta text-xs">实拍分析暂未完成：${errMsg}</div>
-                    <div class="text-xs text-muted mt-1">请确认当前所选模型支持图像输入（例如 Gemini 多模态模型或支持视觉的兼容模型）。</div>
+                    <div class="text-xs text-muted mt-1">请确认当前所选模型支持图像输入（例如 DeepSeek 的 deepseek-flash 或 Gemini 多模态模型）。</div>
                 `;
             }
         }
