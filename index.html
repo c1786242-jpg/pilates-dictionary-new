@@ -629,6 +629,10 @@
                             class="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-white border border-clay text-muted text-sm font-medium hover:text-charcoal transition">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i><span>重置</span>
                         </button>
+                        <button id="guide-audio-btn" onclick="toggleGuideAudio()"
+    class="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-white border border-clay text-muted text-sm font-medium hover:text-charcoal transition">
+    <i data-lucide="play" class="w-4 h-4" id="guide-audio-icon"></i><span id="guide-audio-btn-label">播放口令</span>
+                        </button>
                         <button id="timer-btn-record" onclick="fillPracticeRecordFromTimer()"
     class="hidden inline-flex items-center gap-2 px-4 py-3 rounded-full bg-sage text-white text-sm font-medium hover:bg-sageDark transition">
     <i data-lucide="plus" class="w-4 h-4"></i><span>记入今日练习</span>
@@ -2689,7 +2693,8 @@ pendingRecordMoveIds = [];
             ticker: null,
             endAt: 0,
             audioCtx: null,
-            sessionSeconds: 0
+            sessionSeconds: 0,
+            guideAudio: null
         };
 
         function clampInt(value, min, max, fallback) {
@@ -2735,6 +2740,7 @@ pendingRecordMoveIds = [];
 
         function initDetailTimer() {
             stopTimerTicker();
+            stopGuideAudio();
             const saved = loadTimerSettings();
             timerState.running = false;
             timerState.paused = false;
@@ -2838,6 +2844,7 @@ pendingRecordMoveIds = [];
 
         function finishTimerSession() {
             stopTimerTicker();
+            stopGuideAudio();
             timerState.running = false;
             timerState.paused = false;
             timerState.phase = 'done';
@@ -2877,6 +2884,7 @@ pendingRecordMoveIds = [];
             setTimerInputsDisabled(true);
             timerChime('practice');
             startTimerPhase('practice', timerState.practiceSec, 1);
+            playGuideAudio();
         }
 
         function toggleDetailTimer() {
@@ -2900,6 +2908,7 @@ pendingRecordMoveIds = [];
 
         function resetDetailTimer() {
             stopTimerTicker();
+            stopGuideAudio();
             timerState.running = false;
             timerState.paused = false;
             timerState.phase = 'idle';
@@ -2917,6 +2926,9 @@ pendingRecordMoveIds = [];
                 if (timerState.phase === 'practice' || timerState.phase === 'rest') {
                     timerState.paused = true;
                     timerState.running = false;
+                    const ga = timerState.guideAudio;
+                    if (ga && !ga.paused) ga.pause();
+                    updateGuideAudioUI();
                     renderTimerUI();
                 }
             }
