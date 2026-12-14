@@ -629,6 +629,10 @@
                             class="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-white border border-clay text-muted text-sm font-medium hover:text-charcoal transition">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i><span>重置</span>
                         </button>
+                        <button id="timer-btn-record" onclick="fillPracticeRecordFromTimer()"
+    class="hidden inline-flex items-center gap-2 px-4 py-3 rounded-full bg-sage text-white text-sm font-medium hover:bg-sageDark transition">
+    <i data-lucide="plus" class="w-4 h-4"></i><span>记入今日练习</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1392,6 +1396,7 @@
         let allMoves = [];
         let currentCategoryFilter = '全部';
         let currentDetailMoveId = null;
+        let pendingRecordMoveIds = [];
 
         const DB_NAME = 'PilatesDictionaryDB';
         const DB_VERSION = 3;
@@ -2567,7 +2572,13 @@ function updateMusicUI() {
             if (!date) { showToast('请先选择练习日期'); return; }
             if (!Number.isFinite(duration) || duration < 1 || duration > 600) { showToast('练习时长请填写 1–600 分钟'); return; }
             const records = getPracticeRecords();
-            records.unshift({ id: 'practice-' + Date.now(), date, duration, content, feeling, note, createdAt: Date.now() });
+            records.unshift({
+    id: 'practice-' + Date.now(),
+    date, duration, content, feeling, note,
+    moveIds: pendingRecordMoveIds || [],
+    createdAt: Date.now()
+});
+pendingRecordMoveIds = [];
             writeLocalArray(PRACTICE_KEY, records);
             document.getElementById('practice-content').value = '';
             document.getElementById('practice-note').value = '';
@@ -2678,6 +2689,7 @@ function updateMusicUI() {
             ticker: null,
             endAt: 0,
             audioCtx: null
+            sessionSeconds: 0
         };
 
         function clampInt(value, min, max, fallback) {
@@ -2728,6 +2740,7 @@ function updateMusicUI() {
             timerState.paused = false;
             timerState.phase = 'idle';
             timerState.currentSet = 1;
+            timerState.sessionSeconds = 0;
             timerState.practiceSec = saved.practiceSec;
             timerState.restSec = saved.restSec;
             timerState.totalSets = saved.sets;
@@ -2806,6 +2819,7 @@ function updateMusicUI() {
         function completeTimerPhase() {
             stopTimerTicker();
             if (timerState.phase === 'practice') {
+                timerState.sessionSeconds += timerState.practiceSec;
                 if (timerState.currentSet >= timerState.totalSets) {
                     finishTimerSession();
                     return;
@@ -2834,11 +2848,28 @@ function updateMusicUI() {
             renderTimerUI();
             showToast('跟练全部完成，好好放松一下 🎉');
         }
+        function fillPracticeRecordFromTimer() {
+        const move = allMoves.find(m => m.id === currentDetailMoveId);
+        if (!move) { showToast('未找到当前动作'); return; }
+        const minutes = Math.max(1, Math.round((timerState.sessionSeconds || 0) / 60));
+        const dateInput = document.getElementById('practice-date');
+        if (!dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+        document.getElementById('practice-duration').value = minutes;
+        const contentInput = document.getElementById('practice-content');
+        const label = `${move.title}（跟练 ${timerState.totalSets} 组）`;
+        contentInput.value = contentInput.value.trim()
+            ? `${contentInput.value.trim()}、${label}` : label;
+        pendingRecordMoveIds = [move.id];
+        navigateTo('practice');
+        showToast('已填入动作与时长，确认后保存记录');
+        }
+
 
         function beginNewSession() {
             const cfg = readTimerInputs();
             timerState.practiceSec = cfg.practiceSec;
             timerState.totalSets = cfg.sets;
+            timerState.sessionSeconds = 0;
             timerState.restSec = cfg.restSec;
             persistTimerSettings();
             timerState.running = true;
@@ -2873,6 +2904,7 @@ function updateMusicUI() {
             timerState.paused = false;
             timerState.phase = 'idle';
             timerState.currentSet = 1;
+            timerState.sessionSeconds = 0;
             timerState.timeLeft = timerState.practiceSec;
             timerState.phaseDuration = timerState.practiceSec;
             setTimerInputsDisabled(false);
@@ -2948,6 +2980,8 @@ function updateMusicUI() {
             else if (timerState.paused) startLabel.textContent = '继续';
             else if (timerState.running) startLabel.textContent = '暂停';
             else startLabel.textContent = '开始练习';
+            const recordBtn = document.getElementById('timer-btn-record');
+            if (recordBtn) recordBtn.classList.toggle('hidden', timerState.phase !== 'done');
         }
 
                 window.onload = async function() {
