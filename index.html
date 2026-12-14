@@ -2762,6 +2762,54 @@ pendingRecordMoveIds = [];
         function stopTimerTicker() {
             if (timerState.ticker) { clearInterval(timerState.ticker); timerState.ticker = null; }
         }
+function getGuideAudioUrl() {
+    return `./${currentDetailMoveId}-guide.mp3`;
+}
+
+function ensureGuideAudio() {
+    if (!timerState.guideAudio) {
+        const a = new Audio();
+        a.preload = 'auto';
+        timerState.guideAudio = a;
+    }
+    return timerState.guideAudio;
+}
+
+function playGuideAudio() {
+    if (!currentDetailMoveId) return;
+    const a = ensureGuideAudio();
+    a.src = getGuideAudioUrl();
+    a.currentTime = 0;
+    a.play().catch(() => {});
+    updateGuideAudioUI();
+}
+
+function stopGuideAudio() {
+    const a = timerState.guideAudio;
+    if (a) { a.pause(); a.currentTime = 0; }
+    updateGuideAudioUI();
+}
+
+function toggleGuideAudio() {
+    const a = ensureGuideAudio();
+    if (!a.src) a.src = getGuideAudioUrl();
+    if (a.paused) {
+        a.play().catch(() => {});
+    } else {
+        a.pause();
+    }
+    updateGuideAudioUI();
+}
+
+function updateGuideAudioUI() {
+    const label = document.getElementById('guide-audio-btn-label');
+    const icon = document.getElementById('guide-audio-icon');
+    const a = timerState.guideAudio;
+    const playing = !!(a && a.src && !a.paused);
+    if (label) label.textContent = playing ? '暂停口令' : '播放口令';
+    if (icon) icon.setAttribute('data-lucide', playing ? 'pause' : 'play');
+    safeCreateIcons();
+}
 
         function formatTimer(seconds) {
             const s = Math.max(0, Math.ceil(seconds));
