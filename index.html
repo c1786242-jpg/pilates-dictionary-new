@@ -125,6 +125,42 @@
         .view-enter {
             animation: fadeSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
+        /* ===== 新手引导 Onboarding ===== */
+#onboarding-overlay { position: fixed; inset: 0; z-index: 100; display: none; }
+#onboarding-overlay.ob-active { display: block; }
+#onboarding-backdrop { position: absolute; inset: 0; background: rgba(33, 30, 27, 0.58); transition: background 0.35s ease; }
+#onboarding-spot {
+    position: absolute; border-radius: 18px; display: none; pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(33, 30, 27, 0.58), 0 0 0 2px rgba(255, 255, 255, 0.78), 0 14px 44px rgba(0, 0, 0, 0.28);
+    transition: all 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+#onboarding-card {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    width: calc(100% - 32px); max-width: 30rem; color: #fff;
+    border-radius: 22px; padding: 18px 20px;
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.35); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+#onboarding-card.ob-centered { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
+.ob-step { font-size: 11px; letter-spacing: 0.12em; opacity: 0.82; margin-bottom: 6px; }
+.ob-title { font-family: Georgia, 'Songti SC', serif; font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.ob-text { font-size: 12.5px; line-height: 1.7; opacity: 0.92; }
+.ob-dots { display: flex; gap: 5px; margin: 14px 0 12px; }
+.ob-dot { height: 4px; width: 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.35); transition: all 0.3s ease; }
+.ob-dot.ob-on { background: #fff; width: 24px; }
+.ob-actions { display: flex; align-items: center; justify-content: space-between; }
+.ob-skip { font-size: 12px; opacity: 0.8; cursor: pointer; background: none; border: none; color: #fff; padding: 6px; }
+.ob-skip:hover { opacity: 1; }
+.ob-btn {
+    font-size: 12px; border-radius: 999px; padding: 7px 16px; cursor: pointer; color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.5); background: transparent; transition: all 0.25s ease;
+}
+.ob-btn:hover { background: rgba(255, 255, 255, 0.18); }
+.ob-btn-primary { background: #8c9e8c; border-color: #8c9e8c; }
+.ob-btn-primary:hover { background: #7c8e7c; }
+@media (min-width: 768px) { #onboarding-card { bottom: 34px; } }
+
     </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-sage/25 selection:text-charcoal">
@@ -315,14 +351,18 @@
             </div>
 
         <!-- 首页轻量快捷入口：检索仍是主功能，练习记录作为辅助 -->
-        <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 -mt-4 mb-5">
-            <button onclick="navigateTo('practice')" class="w-full sm:w-auto inline-flex items-center gap-2 rounded-full bg-white/80 border border-clay/70 px-4 py-2 text-[11px] text-muted hover:text-sageDark hover:border-sage/50 transition">
-                <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-sageDark"></i>
-                记录今天的练习
-                <span class="text-clay">·</span>
-                <span>回顾练习日历</span>
-            </button>
-        </div>
+      <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 -mt-4 mb-5 flex flex-wrap items-center gap-2">
+    <button onclick="navigateTo('practice')" class="w-full sm:w-auto inline-flex items-center gap-2 rounded-full bg-white/80 border border-clay/70 px-4 py-2 text-[11px] text-muted hover:text-sageDark hover:border-sage/50 transition">
+        <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-sageDark"></i>
+        记录今天的练习
+        <span class="text-clay">·</span>
+        <span>回顾练习日历</span>
+    </button>
+    <button onclick="restartOnboarding()" class="inline-flex items-center gap-1.5 rounded-full bg-white/70 border border-clay/60 px-3 py-2 text-[11px] text-muted hover:text-sageDark hover:border-sage/50 transition">
+        <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> 新手引导
+    </button>
+</div>
+
 
         </section>
 
@@ -3056,11 +3096,163 @@ function updateGuideAudioUI() {
                 updateHomeCounts();
                 updateAiBadge();
                 updateFavoriteCount();
-            } finally {
+                       } finally {
                 safeCreateIcons();
+                startOnboardingIfFirstVisit();
             }
         };
+
+        /* ==================== 新手引导 Onboarding ==================== */
+        const ONBOARDING_KEY = 'pilatesOnboardingDone_v1';
+        let obIndex = 0;
+        let obActive = false;
+
+        const OB_STEPS = [
+            { view: 'home', sel: null, title: '欢迎来到你的普拉提词典',
+              text: '这里收录了 24 个温柔舒展的普拉提动作，所有实拍、随笔和记录都只保存在你的设备里，无需登录。花一分钟跟我走一遍，看看每个功能怎么用。' },
+            { view: 'home', sel: '#home-search-input', title: '智能搜索，不用记动作名',
+              text: '输入肚子、脖子酸、瘦腿、腰背这类日常词，回车就能找到对应体式，下面还有快捷标签可以直接点。' },
+            { view: 'home', sel: '#view-home .grid-cols-2', title: '按身体部位分四大系列',
+              text: '肩颈、背部脊椎、下肢、全身核心，点任一卡片就能进入该系列的动作。' },
+            { view: 'home', sel: '#view-home [onclick="openAiModal()"]', title: 'AI 普拉提身心向导',
+              text: '告诉它你今天哪里紧绷，它会帮你编排练习、解答发力和防代偿问题，也可以在设置里接入你自己的接口。' },
+            { view: 'home', sel: '#modal-music', title: '沉浸式疗愈音景',
+              text: '四首本地音乐，轻音乐和白噪音可以分别调节音量，练习时当背景，也能单独用来放松。',
+              before: obOpenMusic },
+            { view: 'home', sel: 'header', mobileSel: 'nav.grid-cols-5', title: '导航栏，随时切换页面',
+              text: '桌面端在顶部、手机端在底部，首页、体式库、呼吸正念、练习记录和 AI 伴练都从这里进入。' },
+            { view: 'catalog', sel: '#category-tabs', title: '体式库：筛选、收藏与新增',
+              text: '用胶囊按系列筛选，可收藏常用动作、查看最近浏览，也能点右上角记录你自己的新体式。' },
+            { view: 'detail', sel: '#view-detail > .bg-white.rounded-3xl', title: '动作详情：要点与实拍',
+              text: '左边是参考图和你的练习实拍，右边有强化和放松部位、防代偿提示、分步说明，还能写练习随笔。',
+              before: () => openMoveDetail('cr-1') },
+            { view: 'detail', sel: '[onclick="analyzeCurrentMovePhotoWithAi()"]', title: 'AI 分析你的实拍',
+              text: '上传自己的练习实拍后，点这里让 AI 帮你看体态和发力，给出调整建议。',
+              before: () => openMoveDetail('cr-1') },
+            { view: 'detail', sel: '#timer-btn-start', title: '跟练计时器与语音口令',
+              text: '设好每组秒数、组数和休息，点开始就自动计时并播放该动作的语音口令，可暂停、可重置，练完一键记入练习。',
+              before: () => openMoveDetail('cr-1') },
+            { view: 'mindful', sel: '#breath-diffuse-card', title: '呼吸正念室',
+              text: '跟着光晕做 4 秒吸、2 秒停、6 秒呼，练前先安顿呼吸，还有 3 分钟身体扫描。' },
+            { view: 'practice', sel: '#practice-calendar', title: '练习记录与日历',
+              text: '这里统计练习次数和时长，日历会标记练习日，支持导出备份和导入恢复。' }
+        ];
+
+        function obOpenMusic() {
+            const m = document.getElementById('modal-music');
+            if (m.classList.contains('hidden')) toggleMusicModal();
+        }
+        function obCloseMusic() {
+            const m = document.getElementById('modal-music');
+            if (!m.classList.contains('hidden')) toggleMusicModal();
+        }
+
+        function startOnboardingIfFirstVisit() {
+            if (!localStorage.getItem(ONBOARDING_KEY)) startOnboarding();
+        }
+        function startOnboarding() {
+            obIndex = 0;
+            obActive = true;
+            document.getElementById('onboarding-overlay').classList.add('ob-active');
+            renderObStep();
+        }
+        function restartOnboarding() { startOnboarding(); }
+        function skipOnboarding() { finishOnboarding(); }
+        function finishOnboarding() {
+            obActive = false;
+            obCloseMusic();
+            document.getElementById('onboarding-overlay').classList.remove('ob-active');
+            localStorage.setItem(ONBOARDING_KEY, '1');
+        }
+        function nextOnboardingStep() {
+            if (obIndex >= OB_STEPS.length - 1) { finishOnboarding(); return; }
+            obIndex++;
+            renderObStep();
+        }
+        function prevOnboardingStep() {
+            if (obIndex > 0) { obIndex--; renderObStep(); }
+        }
+
+        function renderObStep() {
+            const s = OB_STEPS[obIndex];
+            if (s.title !== '沉浸式疗愈音景') obCloseMusic();
+            if (s.view && s.before) {
+                s.before();
+            } else if (s.view) {
+                navigateTo(s.view);
+            }
+            if (s.before && s.title === '沉浸式疗愈音景') obOpenMusic();
+
+            document.getElementById('ob-step-count').textContent =
+                `第 ${obIndex + 1} 步 / 共 ${OB_STEPS.length} 步`;
+            document.getElementById('ob-title').textContent = s.title;
+            document.getElementById('ob-text').textContent = s.text;
+
+            const dots = document.getElementById('ob-dots');
+            dots.innerHTML = OB_STEPS.map((_, i) =>
+                `<span class="ob-dot${i === obIndex ? ' ob-on' : ''}"></span>`).join('');
+
+            document.getElementById('ob-prev').style.visibility = obIndex === 0 ? 'hidden' : 'visible';
+            document.getElementById('ob-next').textContent =
+                obIndex === OB_STEPS.length - 1 ? '完成' : '下一步';
+
+            requestAnimationFrame(() => requestAnimationFrame(positionOb));
+        }
+
+        function positionOb() {
+            const s = OB_STEPS[obIndex];
+            const spot = document.getElementById('onboarding-spot');
+            const card = document.getElementById('onboarding-card');
+            const back = document.getElementById('onboarding-backdrop');
+            const sel = (window.innerWidth < 768 && s.mobileSel) ? s.mobileSel : s.sel;
+
+            if (!sel) {
+                spot.style.display = 'none';
+                back.style.background = 'rgba(33, 30, 27, 0.58)';
+                card.classList.add('ob-centered');
+                return;
+            }
+            const el = document.querySelector(sel);
+            if (!el) {
+                spot.style.display = 'none';
+                back.style.background = 'rgba(33, 30, 27, 0.58)';
+                return;
+            }
+            back.style.background = 'transparent';
+            card.classList.remove('ob-centered');
+            const r = el.getBoundingClientRect();
+            const pad = 10;
+            spot.style.display = 'block';
+            spot.style.left = `${r.left - pad}px`;
+            spot.style.top = `${r.top - pad}px`;
+            spot.style.width = `${r.width + pad * 2}px`;
+            spot.style.height = `${r.height + pad * 2}px`;
+            if (sel !== 'header' && r.top >= 0 && (r.bottom > window.innerHeight || r.top < 80)) {
+                el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
+        }
+
+        window.addEventListener('resize', () => { if (obActive) positionOb(); });
     </script>
+    <!-- 新手引导遮罩 -->
+<div id="onboarding-overlay">
+    <div id="onboarding-backdrop"></div>
+    <div id="onboarding-spot"></div>
+    <div id="onboarding-card">
+        <p class="ob-step" id="ob-step-count"></p>
+        <h3 class="ob-title" id="ob-title"></h3>
+        <p class="ob-text" id="ob-text"></p>
+        <div class="ob-dots" id="ob-dots"></div>
+        <div class="ob-actions">
+            <button class="ob-skip" onclick="skipOnboarding()">跳过引导</button>
+            <div class="flex gap-2">
+                <button class="ob-btn" id="ob-prev" onclick="prevOnboardingStep()">上一步</button>
+                <button class="ob-btn ob-btn-primary" id="ob-next" onclick="nextOnboardingStep()">下一步</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>
 <!-- （注：内容由AI生成） -->
