@@ -125,41 +125,41 @@
         .view-enter {
             animation: fadeSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        /* ===== 新手引导 Onboarding ===== */
+   /* ===== 新手引导 Onboarding ===== */
 #onboarding-overlay { position: fixed; inset: 0; z-index: 100; display: none; }
 #onboarding-overlay.ob-active { display: block; }
 #onboarding-backdrop { position: absolute; inset: 0; background: rgba(33, 30, 27, 0.58); transition: background 0.35s ease; }
 #onboarding-spot {
-    position: absolute; border-radius: 18px; display: none; pointer-events: none;
-    box-shadow: 0 0 0 9999px rgba(33, 30, 27, 0.58), 0 0 0 2px rgba(255, 255, 255, 0.78), 0 14px 44px rgba(0, 0, 0, 0.28);
-    transition: all 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+    position: absolute; border-radius: 16px; display: none; pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(33, 30, 27, 0.58), 0 0 0 2px rgba(255, 255, 255, 0.8), 0 12px 38px rgba(0, 0, 0, 0.26);
+    transition: left 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), top 0.45s cubic-bezier(0.22, 0.61, 0.36, 1),
+        width 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), height 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 #onboarding-card {
-    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
-    width: calc(100% - 32px); max-width: 30rem; color: #fff;
-    border-radius: 22px; padding: 18px 20px;
-    background: rgba(255, 255, 255, 0.16);
-    backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
-    border: 1px solid rgba(255, 255, 255, 0.35); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    position: fixed; left: 0; top: 0; width: 18.5rem; max-width: calc(100vw - 24px); color: #fff;
+    border-radius: 18px; padding: 13px 15px 14px;
+    background: rgba(255, 255, 255, 0.17);
+    backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.36); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.3);
+    transition: left 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), top 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
-#onboarding-card.ob-centered { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
-.ob-step { font-size: 11px; letter-spacing: 0.12em; opacity: 0.82; margin-bottom: 6px; }
-.ob-title { font-family: Georgia, 'Songti SC', serif; font-size: 16px; font-weight: 700; margin-bottom: 6px; }
-.ob-text { font-size: 12.5px; line-height: 1.7; opacity: 0.92; }
-.ob-dots { display: flex; gap: 5px; margin: 14px 0 12px; }
-.ob-dot { height: 4px; width: 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.35); transition: all 0.3s ease; }
-.ob-dot.ob-on { background: #fff; width: 24px; }
+#onboarding-card.ob-centered { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); }
+.ob-step { font-size: 10px; letter-spacing: 0.12em; opacity: 0.8; margin-bottom: 4px; }
+.ob-title { font-family: Georgia, 'Songti SC', serif; font-size: 14.5px; font-weight: 700; margin-bottom: 4px; }
+.ob-text { font-size: 11.5px; line-height: 1.6; opacity: 0.92; }
+.ob-dots { display: flex; gap: 4px; margin: 10px 0 9px; }
+.ob-dot { height: 3px; width: 13px; border-radius: 999px; background: rgba(255, 255, 255, 0.32); transition: all 0.3s ease; }
+.ob-dot.ob-on { background: #fff; width: 20px; }
 .ob-actions { display: flex; align-items: center; justify-content: space-between; }
-.ob-skip { font-size: 12px; opacity: 0.8; cursor: pointer; background: none; border: none; color: #fff; padding: 6px; }
+.ob-skip { font-size: 11px; opacity: 0.8; cursor: pointer; background: none; border: none; color: #fff; padding: 4px; }
 .ob-skip:hover { opacity: 1; }
 .ob-btn {
-    font-size: 12px; border-radius: 999px; padding: 7px 16px; cursor: pointer; color: #fff;
+    font-size: 11px; border-radius: 999px; padding: 6px 14px; cursor: pointer; color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.5); background: transparent; transition: all 0.25s ease;
 }
 .ob-btn:hover { background: rgba(255, 255, 255, 0.18); }
 .ob-btn-primary { background: #8c9e8c; border-color: #8c9e8c; }
 .ob-btn-primary:hover { background: #7c8e7c; }
-@media (min-width: 768px) { #onboarding-card { bottom: 34px; } }
 
     </style>
 </head>
@@ -3196,7 +3196,24 @@ function updateGuideAudioUI() {
             document.getElementById('ob-next').textContent =
                 obIndex === OB_STEPS.length - 1 ? '完成' : '下一步';
 
-            requestAnimationFrame(() => requestAnimationFrame(positionOb));
+                       requestAnimationFrame(() => requestAnimationFrame(() => {
+                ensureTargetInView();
+                positionOb();
+            }));
+            setTimeout(positionOb, 380);
+            setTimeout(positionOb, 620);
+        }
+
+        function ensureTargetInView() {
+            const s = OB_STEPS[obIndex];
+            const sel = (window.innerWidth < 768 && s.mobileSel) ? s.mobileSel : s.sel;
+            if (!sel) return;
+            const el = document.querySelector(sel);
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            if (r.top < 70 || r.bottom > window.innerHeight - 20) {
+                el.scrollIntoView({ block: 'center', behavior: 'auto' });
+            }
         }
 
         function positionOb() {
@@ -3216,22 +3233,56 @@ function updateGuideAudioUI() {
             if (!el) {
                 spot.style.display = 'none';
                 back.style.background = 'rgba(33, 30, 27, 0.58)';
+                card.classList.remove('ob-centered');
                 return;
             }
             back.style.background = 'transparent';
             card.classList.remove('ob-centered');
+
+            const vw = window.innerWidth, vh = window.innerHeight;
             const r = el.getBoundingClientRect();
             const pad = 10;
-            spot.style.display = 'block';
-            spot.style.left = `${r.left - pad}px`;
-            spot.style.top = `${r.top - pad}px`;
-            spot.style.width = `${r.width + pad * 2}px`;
-            spot.style.height = `${r.height + pad * 2}px`;
-            if (sel !== 'header' && r.top >= 0 && (r.bottom > window.innerHeight || r.top < 80)) {
-                el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+
+            // 聚光灯与可视区域取交集，保证白圈始终在屏幕内
+            const x1 = Math.max(0, r.left - pad);
+            const y1 = Math.max(0, r.top - pad);
+            const x2 = Math.min(vw, r.right + pad);
+            const y2 = Math.min(vh, r.bottom + pad);
+            if (x2 - x1 > 4 && y2 - y1 > 4) {
+                spot.style.display = 'block';
+                spot.style.left = `${x1}px`;
+                spot.style.top = `${y1}px`;
+                spot.style.width = `${x2 - x1}px`;
+                spot.style.height = `${y2 - y1}px`;
+            } else {
+                spot.style.display = 'none';
             }
+
+            // 卡片自动放在目标上/下侧，留间距，绝不重叠
+            const gap = 14, m = 12;
+            const cw = card.offsetWidth, ch = card.offsetHeight;
+            const belowSpace = vh - (r.bottom + gap);
+            const aboveSpace = r.top - gap;
+            let top;
+            if (belowSpace >= ch) {
+                top = r.bottom + gap;
+            } else if (aboveSpace >= ch) {
+                top = r.top - gap - ch;
+            } else {
+                top = belowSpace >= aboveSpace ? r.bottom + gap : r.top - gap - ch;
+                top = Math.max(m, Math.min(top, vh - ch - m));
+            }
+            const left = Math.max(m, Math.min(r.left, vw - cw - m));
+            card.style.left = `${left}px`;
+            card.style.top = `${top}px`;
         }
 
+        let obScrollQueued = false;
+        window.addEventListener('scroll', () => {
+            if (!obActive || obScrollQueued) return;
+            obScrollQueued = true;
+            requestAnimationFrame(() => { obScrollQueued = false; positionOb(); });
+        }, true);
         window.addEventListener('resize', () => { if (obActive) positionOb(); });
     </script>
     <!-- 新手引导遮罩 -->
