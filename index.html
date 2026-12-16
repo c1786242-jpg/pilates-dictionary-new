@@ -1707,8 +1707,17 @@
         function openMoveDetail(moveId) {
             const move = allMoves.find(m => m.id === moveId);
             if (!move) return;
-            currentDetailMoveId = moveId;
+                        currentDetailMoveId = moveId;
             recordRecentMove(moveId);
+
+            // 切换动作时清空上一个动作的口令，避免残留
+            const prevGuide = timerState.guideAudio;
+            if (prevGuide) {
+                prevGuide.pause();
+                prevGuide.removeAttribute('src');
+                updateGuideAudioUI();
+            }
+
 
             document.getElementById('detail-category').textContent = move.category;
             document.getElementById('detail-difficulty').textContent = move.difficulty;
@@ -2832,8 +2841,12 @@ function stopGuideAudio() {
 
 function toggleGuideAudio() {
     const a = ensureGuideAudio();
-    if (!a.src) a.src = getGuideAudioUrl();
     if (a.paused) {
+        const wantUrl = new URL(getGuideAudioUrl(), window.location.href).href;
+        if (!a.src || a.src !== wantUrl) {
+            a.src = getGuideAudioUrl();
+            a.currentTime = 0;
+        }
         a.play().catch(() => {});
     } else {
         a.pause();
